@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101a2b"><title>بنك الحظ 3D Fantasy Pro</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="app">
+<header><div><b>BANK AL HAZZ</b><small>3D FANTASY PRO</small></div><div id="turnLabel">دورك الآن</div><button id="helpBtn">؟</button></header>
+<main>
+<section id="sceneWrap"><div id="scene"></div><div id="toast" aria-live="polite"></div>
+<div id="sceneControls"><button id="zoomIn">＋</button><button id="zoomOut">－</button><button id="rotateBtn">تدوير الكاميرا</button></div></section>
+<aside id="panel">
+<div class="players" id="players"></div>
+<div class="status"><div><span>رصيدك</span><strong id="cash">15,000 ج</strong></div><div><span>الخريطة</span><strong id="mapName">مصر</strong></div></div>
+<div class="diceArea"><div id="dice">⚄</div><button id="rollBtn">ارمِ النرد</button></div>
+<div id="actionCard"><h3>مرحبًا بك في بنك الحظ</h3><p>ارمِ النرد لبدء اللعب. اشترِ العقارات واجمع الإيجارات وتجنب الإفلاس!</p></div>
+<div class="actions"><button id="buyBtn" disabled>شراء العقار</button><button id="endBtn" disabled>إنهاء الدور</button></div>
+<div class="logTitle">سجل الأحداث</div><div id="log"></div>
+</aside>
+</main>
+<footer><button id="egyptBtn" class="selected">خريطة مصر</button><button id="worldBtn">خريطة العالم</button><span>4 لاعبين · لاعب واحد ضد 3 منافسين</span></footer>
+</div>
+<div id="modal" class="hidden"><div class="modalBox"><button id="closeModal">✕</button><h2>طريقة اللعب</h2><p>أنت اللاعب الأزرق وتواجه ثلاثة منافسين يتحكم بهم الكمبيوتر. ارمِ النرد، تحرك على اللوحة، اشترِ العقارات إذا كانت متاحة، واجمع الإيجار عند زيارة المنافسين لعقاراتك. اللاعب الذي يفلس يخرج من المنافسة، وآخر لاعب يملك المال يفوز.</p><p>هذه نسخة أولية قابلة للعب. تحتاج اتصالًا بالإنترنت لتحميل مكتبة العرض ثلاثي الأبعاد.</p></div></div>
+<script type="module" src="./src/game.js"></script>
+</body></html>
