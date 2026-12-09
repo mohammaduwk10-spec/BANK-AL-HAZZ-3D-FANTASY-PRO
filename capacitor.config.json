@@ -1,0 +1,9 @@
+
+{
+  "appId": "com.bankalhazz.fantasypro",
+  "appName": "Bank Al Hazz 3D Fantasy Pro",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+  }
