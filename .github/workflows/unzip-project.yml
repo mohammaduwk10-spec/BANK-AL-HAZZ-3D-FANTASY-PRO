@@ -1,0 +1,52 @@
+
+name: Extract project ZIP
+
+on:
+  push:
+    paths:
+      - 'BANK-AL-HAZZ-3D-FANTASY-PRO.zip'
+      - '.github/workflows/unzip-project.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract project ZIP
+        run: |
+          ZIP_FILE="BANK-AL-HAZZ-3D-FANTASY-PRO.zip"
+
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERROR: ZIP file not found!"
+            exit 1
+          fi
+
+          mkdir -p /tmp/bank-hazz-extract
+
+          unzip -o "$ZIP_FILE" -d /tmp/bank-hazz-extract
+
+          cp -a /tmp/bank-hazz-extract/. .
+
+      - name: Save extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "No changes found."
+          else
+            git commit -m "Automatically extract project ZIP"
+            git push
+          fi
+          
