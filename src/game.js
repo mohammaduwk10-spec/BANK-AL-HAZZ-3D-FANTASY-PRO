@@ -2,11 +2,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-/* =========================================
-   BANK AL HAZZ 3D FANTASY PRO
-   Complete game engine
-========================================= */
-
 const $ = id => document.getElementById(id);
 
 const ui = {
@@ -34,29 +29,29 @@ const ui = {
 
 function ensureExtraUI() {
   const actions = document.querySelector('.actions');
+
   if (actions && !$('upgradeBtn')) {
-    const b = document.createElement('button');
-    b.id = 'upgradeBtn';
-    b.textContent = 'تطوير العقار';
-    b.disabled = true;
-    actions.insertBefore(b, ui.endBtn);
-    ui.upgradeBtn = b;
-  } else {
-    ui.upgradeBtn = $('upgradeBtn');
+    const button = document.createElement('button');
+    button.id = 'upgradeBtn';
+    button.textContent = 'تطوير العقار';
+    button.disabled = true;
+    actions.insertBefore(button, ui.endBtn);
   }
 
-  if (! $('propertyInfo')) {
-    const box = document.createElement('div');
-    box.id = 'propertyInfo';
-    box.className = 'propertyInfo';
-    box.innerHTML = '<h3>تفاصيل العقار</h3><p>اختر عقارًا لعرض تفاصيله.</p>';
-    ui.actionCard?.after(box);
+  ui.upgradeBtn = $('upgradeBtn');
+
+  if (!$('propertyInfo')) {
+    const info = document.createElement('div');
+    info.id = 'propertyInfo';
+    info.className = 'propertyInfo';
+    info.innerHTML = '<h3>تفاصيل العقار</h3><p>اختر عقارًا لعرض التفاصيل.</p>';
+    ui.actionCard?.after(info);
   }
+
   ui.propertyInfo = $('propertyInfo');
 }
-ensureExtraUI();
 
-/* ---------- Maps ---------- */
+ensureExtraUI();
 
 const maps = {
   egypt: [
@@ -80,6 +75,7 @@ const maps = {
     ['مدينة العلمين',5000],['القاهرة الجديدة',5400],
     ['الميناء',2200]
   ],
+
   world: [
     ['البداية',0,'start'],['القاهرة',700],
     ['صندوق الحظ',0,'chance'],['باريس',1800],
@@ -116,22 +112,53 @@ let cameraAutoRotate = false;
 
 let scene, camera, renderer, controls;
 let boardGroup, tokenGroup;
-let tileMeshes = [];
-let propertyBuildings = [];
 let tokenMeshes = [];
 let clock = new THREE.Clock();
 
 const money = n => `${Math.round(n).toLocaleString('en-US')} ج`;
-const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
 
-/* ---------- Three.js setup ---------- */
+function mat(color, roughness=0.7, metalness=0) {
+  return new THREE.MeshStandardMaterial({color,roughness,metalness});
+}
+
+function box(w,h,d,material,x=0,y=0,z=0,parent=scene) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+  mesh.position.set(x,y,z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+function cylinder(rt,rb,h,material,x=0,y=0,z=0,parent=scene) {
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(rt,rb,h,24),
+    material
+  );
+  mesh.position.set(x,y,z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+function sphere(r,material,x=0,y=0,z=0,parent=scene) {
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(r,24,18),
+    material
+  );
+  mesh.position.set(x,y,z);
+  mesh.castShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
 
 function init3D() {
-  if (!ui.scene) throw new Error('لم يتم العثور على مساحة العرض scene');
+  if (!ui.scene) throw new Error('مساحة العرض غير موجودة');
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x101827);
-  scene.fog = new THREE.Fog(0x101827, 24, 65);
+  scene.fog = new THREE.Fog(0x101827,25,65);
 
   camera = new THREE.PerspectiveCamera(
     42,
@@ -139,6 +166,7 @@ function init3D() {
     0.1,
     150
   );
+
   camera.position.set(0,22,25);
 
   renderer = new THREE.WebGLRenderer({
@@ -146,6 +174,7 @@ function init3D() {
     alpha:false,
     powerPreference:'high-performance'
   });
+
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,2));
   renderer.setSize(ui.scene.clientWidth,ui.scene.clientHeight);
   renderer.shadowMap.enabled = true;
@@ -163,7 +192,6 @@ function init3D() {
   controls.minDistance = 13;
   controls.maxDistance = 42;
   controls.maxPolarAngle = Math.PI * 0.48;
-  controls.target.set(0,0,0);
 
   scene.add(new THREE.HemisphereLight(0xc8e4ff,0x49351e,2));
 
@@ -171,10 +199,6 @@ function init3D() {
   sun.position.set(-10,20,12);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048,2048);
-  sun.shadow.camera.left = -22;
-  sun.shadow.camera.right = 22;
-  sun.shadow.camera.top = 22;
-  sun.shadow.camera.bottom = -22;
   scene.add(sun);
 
   const fill = new THREE.PointLight(0x4b91ff,45,45);
@@ -186,45 +210,41 @@ function init3D() {
   animate();
 }
 
-function mat(color,roughness=0.7,metalness=0) {
-  return new THREE.MeshStandardMaterial({
-    color,roughness,metalness
-  });
+function tilePosition(i) {
+  const side = 9;
+  const step = 2.25;
+
+  let x,z,rotation;
+
+  if (i <= 8) {
+    x = side - i * step;
+    z = side;
+    rotation = 0;
+  } else if (i <= 17) {
+    x = -side;
+    z = side - (i - 8) * step;
+    rotation = Math.PI / 2;
+  } else if (i <= 26) {
+    x = -side + (i - 17) * step;
+    z = -side;
+    rotation = Math.PI;
+  } else {
+    x = side;
+    z = -side + (i - 26) * step;
+    rotation = -Math.PI / 2;
+  }
+
+  return {x,z,rotation};
 }
 
-function box(w,h,d,material,x=0,y=0,z=0,parent=scene) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(w,h,d),material
-  );
-  mesh.position.set(x,y,z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
+function tileColor(i) {
+  const colors = [
+    0x43a6a0,0xe2ad54,0x5c8fbd,
+    0xb76f68,0x8e79bd,0x66a77a
+  ];
 
-function cylinder(rt,rb,h,material,x=0,y=0,z=0,parent=scene) {
-  const mesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(rt,rb,h,24),material
-  );
-  mesh.position.set(x,y,z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
+  return colors[Math.floor(i/6)%colors.length];
 }
-
-function sphere(r,material,x=0,y=0,z=0,parent=scene) {
-  const mesh = new THREE.Mesh(
-    new THREE.SphereGeometry(r,24,18),material
-  );
-  mesh.position.set(x,y,z);
-  mesh.castShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-
-/* ---------- Board ---------- */
 
 function createBoard() {
   boardGroup = new THREE.Group();
@@ -234,6 +254,7 @@ function createBoard() {
     new THREE.CylinderGeometry(14.8,15.2,0.65,96),
     mat(0x26374a,0.65,0.25)
   );
+
   floor.position.y = -0.55;
   floor.receiveShadow = true;
   boardGroup.add(floor);
@@ -242,6 +263,7 @@ function createBoard() {
     new THREE.CylinderGeometry(10.8,11.2,0.12,96),
     mat(0x304b58)
   );
+
   inner.position.y = -0.17;
   boardGroup.add(inner);
 
@@ -249,15 +271,12 @@ function createBoard() {
     new THREE.TorusGeometry(13.9,0.12,12,100),
     mat(0xd4ad63,0.35,0.7)
   );
+
   ring.rotation.x = Math.PI/2;
   ring.position.y = -0.12;
   boardGroup.add(ring);
 
-  const centerText = makeCenterLandmark();
-  boardGroup.add(centerText);
-
-  tileMeshes = [];
-  propertyBuildings = [];
+  boardGroup.add(makeCenterLandmark());
 
   properties = maps[currentMap].map((p,i)=>({
     id:i,
@@ -267,29 +286,25 @@ function createBoard() {
     owner:null,
     level:0,
     rent:Math.max(80,Math.round(p[1]*0.12)),
-    mesh:null
+    mesh:null,
+    building:null
   }));
 
   properties.forEach((p,i)=>{
     const pos = tilePosition(i);
     const tile = new THREE.Group();
+
     tile.position.set(pos.x,0,pos.z);
     tile.rotation.y = pos.rotation;
     boardGroup.add(tile);
 
-    const tileMat = mat(
-      p.type === 'property' ? tileColor(i) : 0x34485a,
-      0.6,0.15
+    box(
+      2.25,0.35,1.65,
+      mat(p.type==='property'?tileColor(i):0x34485a,0.6,0.15),
+      0,0.03,0,tile
     );
 
-    const base = box(2.25,0.35,1.65,tileMat,0,0,0,tile);
-    base.position.y = 0.03;
-
-    const top = box(2.12,0.055,1.52,mat(0xe5d5b7),0,0.23,0,tile);
-    top.castShadow = false;
-
-    const marker = cylinder(0.15,0.15,0.08,mat(0xe9c477),0,0.29,0,tile);
-    marker.position.z = -0.55;
+    box(2.12,0.055,1.52,mat(0xe5d5b7),0,0.23,0,tile);
 
     const building = createBuilding(p);
     building.position.set(0,0.27,0.1);
@@ -297,8 +312,6 @@ function createBoard() {
 
     p.mesh = tile;
     p.building = building;
-    tileMeshes.push(tile);
-    propertyBuildings.push(building);
 
     if (p.type !== 'property') {
       building.visible = false;
@@ -309,55 +322,14 @@ function createBoard() {
   addPalmTrees();
 }
 
-function tilePosition(i) {
-  const side = 9;
-  const corners = [
-    {x:side,z:side,rotation:0},
-    {x:-side,z:side,rotation:Math.PI/2},
-    {x:-side,z:-side,rotation:Math.PI},
-    {x:side,z:-side,rotation:-Math.PI/2}
-  ];
-
-  let x,z,rotation;
-  if (i <= 9) {
-    x = side - i*2;
-    z = side;
-    rotation = 0;
-  } else if (i <= 18) {
-    x = -side;
-    z = side - (i-9)*2;
-    rotation = Math.PI/2;
-  } else if (i <= 27) {
-    x = -side + (i-18)*2;
-    z = -side;
-    rotation = Math.PI;
-  } else {
-    x = side;
-    z = -side + (i-27)*2;
-    rotation = -Math.PI/2;
-  }
-  return {x,z,rotation};
-}
-
-function tileColor(i) {
-  const colors = [
-    0x43a6a0,0xe2ad54,0x5c8fbd,
-    0xb76f68,0x8e79bd,0x66a77a
-  ];
-  return colors[Math.floor(i/6)%colors.length];
-}
-
-/* ---------- Buildings ---------- */
-
 function createBuilding(property) {
   const group = new THREE.Group();
   const level = property.level;
   const height = 0.65 + Math.min(level,18)*0.13;
+
   const baseColor = new THREE.Color(tileColor(property.id));
 
-  const foundation = box(
-    0.95,0.13,0.85,mat(0x9b9b91),0,0.08,0,group
-  );
+  box(0.95,0.13,0.85,mat(0x9b9b91),0,0.08,0,group);
 
   const body = box(
     0.82,height,0.72,
@@ -369,9 +341,7 @@ function createBuilding(property) {
     0,0.16+height/2,0,group
   );
 
-  const roof = box(
-    0.9,0.13,0.8,mat(0xd4b783),0,0.2+height,0,group
-  );
+  box(0.9,0.13,0.8,mat(0xd4b783),0,0.2+height,0,group);
 
   const windowMat = new THREE.MeshStandardMaterial({
     color:0x9cdbed,
@@ -382,8 +352,10 @@ function createBuilding(property) {
   });
 
   const floors = Math.min(1+level,18);
+
   for (let f=0;f<floors;f++) {
     const y = 0.25+f*0.13;
+
     for (const x of [-0.24,0,0.24]) {
       box(0.1,0.085,0.025,windowMat,x,y,0.37,group);
       box(0.1,0.085,0.025,windowMat,x,y,-0.37,group);
@@ -391,31 +363,19 @@ function createBuilding(property) {
   }
 
   if (level >= 2) {
-    const balcony = box(
-      1.05,0.06,0.92,mat(0xd7c7a8),0,0.22+height,0,group
-    );
-    balcony.position.y = 0.22+height;
+    box(1.05,0.06,0.92,mat(0xd7c7a8),0,0.22+height,0,group);
   }
 
   if (level >= 5) {
-    const antenna = cylinder(
-      0.025,0.035,0.65,mat(0xe6c15d),
-      0,0.62+height,0,group
-    );
+    cylinder(0.025,0.035,0.65,mat(0xe6c15d),0,0.62+height,0,group);
     sphere(0.09,mat(0xffcf69),0,0.98+height,0,group);
   }
 
   if (level >= 10) {
-    const sign = box(
-      0.55,0.12,0.1,mat(0xf1d07a),
-      0,0.45+height,0.4,group
-    );
+    box(0.55,0.12,0.1,mat(0xf1d07a),0,0.45+height,0.4,group);
   }
 
   group.userData.body = body;
-  group.userData.roof = roof;
-  group.userData.foundation = foundation;
-  group.scale.setScalar(1);
   return group;
 }
 
@@ -423,30 +383,30 @@ function rebuildBuilding(property) {
   if (!property.mesh || !property.building) return;
 
   property.mesh.remove(property.building);
+
   const replacement = createBuilding(property);
   replacement.position.set(0,0.27,0.1);
   property.mesh.add(replacement);
   property.building = replacement;
-  propertyBuildings[property.id] = replacement;
 }
 
-function addSpecialDecoration(tile,property) {
+function addSpecialDecoration(tile,p) {
   const gold = mat(0xe4bd67,0.35,0.5);
 
-  if (property.type === 'start') {
+  if (p.type === 'start') {
     cylinder(0.42,0.5,0.3,gold,0,0.34,0,tile);
     sphere(0.23,mat(0xffd978),0,0.65,0,tile);
-  } else if (property.type === 'chance') {
+  } else if (p.type === 'chance') {
     box(0.65,0.45,0.55,mat(0x9d69c7),0,0.55,0,tile);
     box(0.72,0.08,0.62,gold,0,0.82,0,tile);
-  } else if (property.type === 'tax') {
+  } else if (p.type === 'tax') {
     cylinder(0.3,0.3,0.55,mat(0xc45e57),0,0.55,0,tile);
-  } else if (property.type === 'jail' || property.type === 'gotojail') {
+  } else if (p.type === 'jail' || p.type === 'gotojail') {
     for(let x=-1;x<=1;x++) {
       box(0.07,0.65,0.07,mat(0xa7b5c0),x*0.2,0.6,0,tile);
     }
     box(0.7,0.08,0.12,gold,0,0.95,0,tile);
-  } else if (property.type === 'free') {
+  } else if (p.type === 'free') {
     cylinder(0.38,0.38,0.12,mat(0x55a981),0,0.38,0,tile);
     sphere(0.2,mat(0x9ee6b1),0,0.58,0,tile);
   } else {
@@ -459,11 +419,11 @@ function makeCenterLandmark() {
   const group = new THREE.Group();
 
   if (currentMap === 'egypt') {
-    const sand = mat(0xd6b16d);
     const pyramid1 = new THREE.Mesh(
       new THREE.ConeGeometry(2.4,3.2,4),
-      sand
+      mat(0xd6b16d)
     );
+
     pyramid1.position.set(-2,1.45,-1);
     pyramid1.rotation.y = Math.PI/4;
     pyramid1.castShadow = true;
@@ -473,15 +433,15 @@ function makeCenterLandmark() {
       new THREE.ConeGeometry(1.6,2.2,4),
       mat(0xb9955b)
     );
+
     pyramid2.position.set(2,1,-2);
     pyramid2.rotation.y = Math.PI/4;
-    pyramid2.castShadow = true;
     group.add(pyramid2);
 
-    const sphinx = box(1.4,0.45,0.5,mat(0xc7a66c),1,0.35,2,group);
+    box(1.4,0.45,0.5,mat(0xc7a66c),1,0.35,2,group);
     sphere(0.28,mat(0xc7a66c),1.55,0.8,2,group);
   } else {
-    const tower = cylinder(0.38,0.6,4,mat(0x91a8b6),-2,2,0,group);
+    cylinder(0.38,0.6,4,mat(0x91a8b6),-2,2,0,group);
     cylinder(0.7,0.7,0.2,mat(0xd5b66f),-2,3.1,0,group);
     sphere(0.25,mat(0xffd47a),-2,4.1,0,group);
 
@@ -493,51 +453,46 @@ function makeCenterLandmark() {
 }
 
 function addPalmTrees() {
-  const palmMat = mat(0x8c633c);
-  const leafMat = mat(0x3e9865);
+  const trunk = mat(0x8c633c);
+  const leaves = mat(0x3e9865);
 
-  for (let i=0;i<8;i++) {
+  for(let i=0;i<8;i++) {
     const a = i*Math.PI/4;
     const x = Math.cos(a)*6.3;
     const z = Math.sin(a)*6.3;
 
-    cylinder(0.12,0.2,1.4,palmMat,x,0.65,z,boardGroup);
+    cylinder(0.12,0.2,1.4,trunk,x,0.65,z,boardGroup);
 
     for(let j=0;j<5;j++) {
-      const leaf = box(0.12,0.06,1.3,leafMat,x,1.45,z,boardGroup);
+      const leaf = box(0.12,0.06,1.3,leaves,x,1.45,z,boardGroup);
       leaf.rotation.y = a+j*Math.PI*2/5;
       leaf.rotation.z = -0.25;
     }
   }
 }
 
-/* ---------- Players ---------- */
-
 function createCharacter(color,index) {
   const group = new THREE.Group();
-  const skin = mat(index===0 ? 0xe9b88e : [0xd5a27b,0xf0c8a0,0xb98160][index-1]);
+
+  const skins = [0xe9b88e,0xd5a27b,0xf0c8a0,0xb98160];
+  const skin = mat(skins[index]);
   const clothes = mat(color);
   const dark = mat(0x263443);
 
   cylinder(0.28,0.32,0.65,clothes,0,0.55,0,group);
   sphere(0.25,skin,0,1.08,0,group);
-
   sphere(0.26,dark,0,1.29,-0.015,group);
 
-  const eyeMat = mat(0x17212a);
-  sphere(0.035,eyeMat,-0.09,1.1,0.22,group);
-  sphere(0.035,eyeMat,0.09,1.1,0.22,group);
+  const eyes = mat(0x17212a);
+  sphere(0.035,eyes,-0.09,1.1,0.22,group);
+  sphere(0.035,eyes,0.09,1.1,0.22,group);
 
-  for (const side of [-1,1]) {
-    cylinder(0.075,0.075,0.42,clothes,side*0.34,0.55,0,group)
-      .rotation.z = side*0.35;
+  for(const side of [-1,1]) {
+    cylinder(0.075,0.075,0.42,clothes,side*0.34,0.55,0,group).rotation.z = side*0.35;
     cylinder(0.09,0.1,0.3,dark,side*0.14,0.15,0,group);
   }
 
-  const base = cylinder(
-    0.43,0.43,0.09,mat(color,0.3,0.4),0,0.04,0,group
-  );
-  base.position.y = 0.04;
+  cylinder(0.43,0.43,0.09,mat(color,0.3,0.4),0,0.04,0,group);
 
   return group;
 }
@@ -553,34 +508,7 @@ function createPlayers3D() {
     tokenMeshes.push(token);
     positionToken(i,false);
   });
-}
-
-function positionToken(index,animateMove=true) {
-  const player = players[index];
-  const pos = tilePosition(player.position);
-  const offset = [
-    [-0.35,-0.35],[0.35,-0.35],
-    [-0.35,0.35],[0.35,0.35]
-  ][index];
-
-  const target = new THREE.Vector3(
-    pos.x+offset[0],0.08,pos.z+offset[1]
-  );
-
-  const token = tokenMeshes[index];
-  if (!token) return;
-
-  if (!animateMove) {
-    token.position.copy(target);
-  } else {
-    token.userData.from = token.position.clone();
-    token.userData.to = target;
-    token.userData.moveStart = clock.getElapsedTime();
-    token.userData.moving = true;
-  }
-}
-
-/* ---------- Game data ---------- */
+     }
 
 function resetPlayers() {
   players = playerNames.map((name,i)=>({
@@ -600,22 +528,25 @@ function resetPlayers() {
 }
 
 function resetMap() {
-  properties = [];
-  tileMeshes = [];
-  propertyBuildings = [];
   if (boardGroup) {
     scene.remove(boardGroup);
     boardGroup.traverse(o=>{
-      if(o.geometry) o.geometry.dispose();
+      o.geometry?.dispose();
     });
   }
+
   createBoard();
 }
 
 function switchMap(map) {
-  if (isAnimating) return;
+  if (isAnimating || map===currentMap) return;
+
   currentMap = map;
-  ui.mapName.textContent = map==='egypt'?'مصر':'العالم';
+
+  if (ui.mapName) {
+    ui.mapName.textContent = map==='egypt'?'مصر':'العالم';
+  }
+
   ui.egyptBtn?.classList.toggle('selected',map==='egypt');
   ui.worldBtn?.classList.toggle('selected',map==='world');
 
@@ -625,122 +556,484 @@ function switchMap(map) {
   if (tokenGroup) scene.remove(tokenGroup);
   createPlayers3D();
 
-  log(`بدأت لعبة جديدة على خريطة ${map==='egypt'?'مصر':'العالم'}.`);
-  setCard('مرحبًا بك في بنك الحظ','ارمِ النرد وابدأ رحلتك. اشترِ العقارات وطوّرها لزيادة أرباحك.');
+  setCard('مرحبًا بك في بنك الحظ','ابدأ اللعب على الخريطة الجديدة.');
   refreshUI();
 }
 
-/* ---------- Property economics ---------- */
-
-function currentRent(property) {
-  const multiplier = Math.pow(1.55,Math.min(property.level,30));
-  return Math.min(100000000,Math.round(property.rent*multiplier));
-}
-
-function upgradeCost(property) {
-  const cost = property.price*0.25*Math.pow(1.32,property.level);
-  return Math.max(300,Math.min(100000000,Math.round(cost)));
-}
-
-function nextRent(property) {
-  const nextLevel = property.level+1;
+function currentRent(p) {
   return Math.min(
     100000000,
-    Math.round(property.rent*Math.pow(1.55,Math.min(nextLevel,30)))
+    Math.round(p.rent*Math.pow(1.55,Math.min(p.level,30)))
+  );
+}
+
+function upgradeCost(p) {
+  return Math.max(
+    300,
+    Math.min(100000000,Math.round(p.price*0.25*Math.pow(1.32,p.level)))
+  );
+}
+
+function nextRent(p) {
+  return Math.min(
+    100000000,
+    Math.round(p.rent*Math.pow(1.55,Math.min(p.level+1,30)))
   );
 }
 
 function buyProperty() {
   const player = players[currentPlayer];
-  const property = properties[player.position];
+  const p = properties[player.position];
 
-  if (!player.isHuman || !hasRolled || property.type!=='property' || property.owner!==null) return;
+  if (!player.isHuman || !hasRolled || !p || p.type!=='property' || p.owner!==null) return;
 
-  if (player.money < property.price) {
-    notify('رصيدك لا يكفي لشراء العقار');
+  if (player.money < p.price) {
+    notify('رصيدك لا يكفي للشراء');
     return;
   }
 
-  player.money -= property.price;
-  player.properties.push(property.id);
-  property.owner = currentPlayer;
+  player.money -= p.price;
+  player.properties.push(p.id);
+  p.owner = currentPlayer;
 
-  log(`${player.name} اشترى ${property.name} بمبلغ ${money(property.price)}.`);
-  setCard('تم شراء العقار',`أصبحت مالك ${property.name}. يمكنك تطويره الآن لزيادة الإيجار.`);
+  log(player.name+' اشترى '+p.name+' بمبلغ '+money(p.price));
+  setCard('تم شراء العقار','أصبحت مالك '+p.name+'. يمكنك تطويره لزيادة الإيجار.');
   refreshUI();
 }
 
 function upgradeProperty() {
   const player = players[currentPlayer];
-  const property = properties[player.position];
+  const p = properties[player.position];
 
-  if (!player.isHuman || !hasRolled || property.owner!==currentPlayer) return;
+  if (!player.isHuman || !hasRolled || !p || p.owner!==currentPlayer) return;
 
-  const cost = upgradeCost(property);
+  const cost = upgradeCost(p);
+
   if (player.money < cost) {
-    notify(`تحتاج إلى ${money(cost)} للتطوير`);
+    notify('رصيدك لا يكفي للتطوير');
     return;
   }
 
   player.money -= cost;
-  property.level++;
-  rebuildBuilding(property);
+  p.level++;
 
-  log(`طوّرت ${property.name} إلى المستوى ${property.level}. تكلفة التطوير ${money(cost)}.`);
-  setCard(
-    'تم تطوير العقار',
-    `${property.name} أصبح المستوى ${property.level}. الإيجار الجديد ${money(currentRent(property))}.`
-  );
+  rebuildBuilding(p);
+
+  log('تم تطوير '+p.name+' إلى المستوى '+p.level);
+  setCard('تم تطوير العقار','المستوى '+p.level+' · الإيجار الجديد '+money(currentRent(p)));
+
   refreshUI();
 }
 
-/* ---------- Landing and rent ---------- */
+function landOnProperty(index) {
+  const player = players[index];
+  const p = properties[player.position];
 
-function landOnProperty(playerIndex) {
-  const player = players[playerIndex];
-  const property = properties[player.position];
-
-  if (property.type==='start') {
+  if (p.type==='start') {
     player.money += 1500;
-    log(`${player.name} مرّ من البداية وحصل على 1,500 ج.`);
-    setCard('نقطة البداية','حصلت على مكافأة المرور.');
-  } else if (property.type==='tax') {
-    const amount = property.price;
-    player.money = Math.max(0,player.money-amount);
-    log(`${player.name} دفع ضريبة ${money(amount)}.`);
-    setCard('ضريبة','تم خصم قيمة الضريبة من رصيدك.');
-  } else if (property.type==='chance') {
-    drawChance(playerIndex);
-  } else if (property.type==='gotojail') {
+    setCard('نقطة البداية','حصلت على 1,500 ج.');
+  } else if (p.type==='tax') {
+    player.money = Math.max(0,player.money-p.price);
+    setCard('ضريبة','تم خصم '+money(p.price));
+  } else if (p.type==='chance') {
+    drawChance(index);
+  } else if (p.type==='gotojail') {
     player.position = 10;
     player.jailed = true;
-    positionToken(playerIndex,true);
-    log(`${player.name} ذهب إلى السجن.`);
+    positionToken(index,true);
     setCard('اذهب إلى السجن','ستفقد دورًا واحدًا.');
-  } else if (property.type==='jail') {
-    setCard('زيارة السجن','أنت في زيارة فقط. لا توجد عقوبة.');
-  } else if (property.type==='free') {
+  } else if (p.type==='jail') {
+    setCard('زيارة السجن','لا توجد عقوبة.');
+  } else if (p.type==='free') {
     player.money += 500;
-    log(`${player.name} حصل على مكافأة الاستراحة 500 ج.`);
     setCard('استراحة مجانية','حصلت على 500 ج.');
-  } else if (property.type==='utility') {
-    handleUtility(playerIndex,property);
+  } else if (p.type==='utility') {
+    handleUtility(index,p);
   } else {
-    handleProperty(playerIndex,property);
+    handleProperty(index,p);
   }
 
-  if (player.money<=0) bankrupt(playerIndex);
+  if (player.money<=0) bankrupt(index);
+
   refreshUI();
 }
 
-function handleProperty(playerIndex,property) {
-  const player = players[playerIndex];
+function handleProperty(index,p) {
+  const player = players[index];
 
-  if (property.owner===null) {
-    if (playerIndex===0) {
-      setCard(
-        `عقار متاح: ${property.name}`,
-        `سعر الشراء ${money(property.price)}. يمكنك شراء العقار أو إنهاء دورك.`
+  if (p.owner===null) {
+    if (player.isHuman) {
+      setCard('عقار متاح: '+p.name,'سعر الشراء '+money(p.price));
+    } else if (player.money>=p.price && Math.random()<0.72) {
+      player.money -= p.price;
+      player.properties.push(p.id);
+      p.owner = index;
+      log(player.name+' اشترى '+p.name);
+    }
+  } else if (p.owner!==index) {
+    const rent = currentRent(p);
+
+    player.money = Math.max(0,player.money-rent);
+    players[p.owner].money += rent;
+
+    log(player.name+' دفع إيجار '+money(rent));
+    setCard('دفع الإيجار','تم دفع '+money(rent)+' مقابل '+p.name);
+  } else {
+    setCard('عقارك','المستوى '+p.level+' · الإيجار '+money(currentRent(p)));
+  }
+}
+
+function handleUtility(index,p) {
+  if (p.owner===null && players[index].money>=p.price) {
+    if (!players[index].isHuman && Math.random()<0.6) {
+      players[index].money -= p.price;
+      players[index].properties.push(p.id);
+      p.owner = index;
+    } else if (players[index].isHuman) {
+      setCard('مرفق متاح','يمكنك شراء '+p.name+' مقابل '+money(p.price));
+    }
+  } else if (p.owner!==null && p.owner!==index) {
+    const fee = 600;
+    players[index].money = Math.max(0,players[index].money-fee);
+    players[p.owner].money += fee;
+  }
+}
+
+function drawChance(index) {
+  const p = players[index];
+
+  const cards = [
+    ['مكافأة من بنك الحظ',1200],
+    ['هدية مالية',700],
+    ['صيانة طارئة',-900],
+    ['غرامة مرورية',-600],
+    ['استثمار ناجح',1600],
+    ['مصاريف إضافية',-500]
+  ];
+
+  const card = cards[Math.floor(Math.random()*cards.length)];
+
+  p.money = Math.max(0,p.money+card[1]);
+
+  setCard('بطاقة الحظ',card[0]+' · '+money(card[1]));
+  log(card[0]+' للاعب '+p.name);
+}
+
+function bankrupt(index) {
+  const p = players[index];
+
+  if (!p || p.out) return;
+
+  p.out = true;
+  p.money = 0;
+
+  p.properties.forEach(id=>{
+    if (properties[id]) properties[id].owner = null;
+  });
+
+  p.properties = [];
+
+  log(p.name+' أفلس وخرج من اللعبة.');
+
+  const active = players.filter(x=>!x.out);
+
+  if (active.length<=1) {
+    gameOver = true;
+    setCard('انتهت اللعبة',active.length?'الفائز هو '+active[0].name:'لا يوجد فائز');
+  }
+}
+
+function notify(message) {
+  if (!ui.toast) return;
+
+  ui.toast.textContent = message;
+  ui.toast.classList.add('show');
+
+  clearTimeout(notify.timer);
+
+  notify.timer = setTimeout(()=>{
+    ui.toast.classList.remove('show');
+  },2400);
+}
+
+function log(message) {
+  if (!ui.log) return;
+
+  const item = document.createElement('div');
+  item.className = 'logItem';
+  item.textContent = message;
+
+  ui.log.prepend(item);
+
+  while (ui.log.children.length>30) {
+    ui.log.lastElementChild.remove();
+  }
+}
+
+function setCard(title,description) {
+  if (!ui.actionCard) return;
+
+  ui.actionCard.innerHTML = '';
+
+  const h = document.createElement('h3');
+  const p = document.createElement('p');
+
+  h.textContent = title;
+  p.textContent = description;
+
+  ui.actionCard.append(h,p);
+}
+
+function refreshUI() {
+  const human = players[0];
+  const p = properties[human.position];
+
+  if (ui.cash) ui.cash.textContent = money(human.money);
+
+  if (ui.turnLabel) {
+    ui.turnLabel.textContent = currentPlayer===0?'دورك الآن':'دور '+players[currentPlayer].name;
+  }
+
+  if (ui.rollBtn) {
+    ui.rollBtn.disabled = gameOver || hasRolled || currentPlayer!==0 || human.out;
+  }
+
+  if (ui.buyBtn) {
+    ui.buyBtn.disabled =
+      gameOver || !hasRolled || currentPlayer!==0 ||
+      !p || p.type!=='property' || p.owner!==null ||
+      human.money<p.price;
+  }
+
+  if (ui.upgradeBtn) {
+    ui.upgradeBtn.disabled =
+      gameOver || !hasRolled || currentPlayer!==0 ||
+      !p || p.owner!==0 || human.money<upgradeCost(p);
+  }
+
+  if (ui.endBtn) {
+    ui.endBtn.disabled = gameOver || !hasRolled || currentPlayer!==0;
+  }
+
+  if (ui.propertyInfo && p) {
+    const owner = p.owner===null?'غير مملوك':players[p.owner].name;
+
+    ui.propertyInfo.innerHTML =
+      '<h3>تفاصيل العقار</h3>'+
+      '<p>'+p.name+' · المالك: '+owner+' · المستوى: '+p.level+'</p>'+
+      '<p>الإيجار الحالي: '+money(currentRent(p))+'</p>'+
+      (p.owner===0
+        ? '<p>تكلفة التطوير: '+money(upgradeCost(p))+
+          ' · الإيجار بعد التطوير: '+money(nextRent(p))+'</p>'
+        : '');
+  }
+
+  if (ui.players) {
+    ui.players.innerHTML = '';
+
+    players.forEach((p,i)=>{
+      const card = document.createElement('div');
+
+      card.className =
+        'playerCard'+
+        (p.out?' out':'')+
+        (i===currentPlayer?' active':'');
+
+      card.textContent = p.name+' — '+money(p.money);
+
+      ui.players.appendChild(card);
+    });
+  }
+}
+
+function nextPlayer() {
+  if (gameOver) return;
+
+  let attempts = 0;
+
+  do {
+    currentPlayer = (currentPlayer+1)%players.length;
+    attempts++;
+  } while (players[currentPlayer].out && attempts<players.length);
+
+  if (players[currentPlayer].jailed) {
+    players[currentPlayer].jailed = false;
+    log(players[currentPlayer].name+' فقد هذا الدور بسبب السجن.');
+    currentPlayer = (currentPlayer+1)%players.length;
+  }
+
+  hasRolled = false;
+  refreshUI();
+
+  if (currentPlayer!==0 && !gameOver) {
+    setTimeout(computerTurn,700);
+  }
+}
+
+function finishTurn() {
+  if (currentPlayer===0 && hasRolled && !gameOver) {
+    nextPlayer();
+  }
+}
+
+function movePlayer(index,steps) {
+  const player = players[index];
+  const old = player.position;
+
+  player.position = (old+steps)%properties.length;
+
+  if (old+steps>=properties.length) {
+    player.money += 1500;
+    log(player.name+' مرّ بنقطة البداية وحصل على 1,500 ج.');
+  }
+
+  positionToken(index,true);
+
+  setTimeout(()=>{
+    landOnProperty(index);
+
+    if (index!==0 && !gameOver) {
+      setTimeout(nextPlayer,850);
+    }
+
+    refreshUI();
+  },850);
+}
+
+function rollDice() {
+  if (currentPlayer!==0 || hasRolled || gameOver || isAnimating) return;
+
+  const value = 1+Math.floor(Math.random()*6);
+
+  hasRolled = true;
+
+  if (ui.dice) {
+    ui.dice.textContent = ['⚀','⚁','⚂','⚃','⚄','⚅'][value-1];
+  }
+
+  isAnimating = true;
+
+  movePlayer(0,value);
+
+  setTimeout(()=>{
+    isAnimating = false;
+    refreshUI();
+  },950);
+}
+
+function computerTurn() {
+  if (gameOver || currentPlayer===0 || players[currentPlayer].out) return;
+
+  const value = 1+Math.floor(Math.random()*6);
+
+  if (ui.dice) {
+    ui.dice.textContent = ['⚀','⚁','⚂','⚃','⚄','⚅'][value-1];
+  }
+
+  log(players[currentPlayer].name+' رمى النرد: '+value);
+
+  movePlayer(currentPlayer,value);
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const delta = Math.min(clock.getDelta(),0.05);
+  const elapsed = clock.getElapsedTime();
+
+  tokenMeshes.forEach(token=>{
+    if (token.userData.moving) {
+      const t = Math.min(1,(elapsed-token.userData.moveStart)/0.75);
+
+      token.position.lerpVectors(
+        token.userData.from,
+        token.userData.to,
+        t
       );
-    } else if (player.money>=property.price && Math.random()<0.72) {
-      player.money-=property.
+
+      token.position.y = 0.08+Math.sin(t*Math.PI)*0.5;
+
+      if (t>=1) {
+        token.userData.moving = false;
+        token.position.y = 0.08;
+      }
+    } else {
+      token.rotation.y += delta*0.2;
+    }
+  });
+
+  if (cameraAutoRotate && camera) {
+    camera.position.applyAxisAngle(new THREE.Vector3(0,1,0),delta*0.12);
+  }
+
+  if (controls) controls.update();
+
+  if (renderer && scene && camera) {
+    renderer.render(scene,camera);
+  }
+}
+
+function bindEvents() {
+  ui.rollBtn?.addEventListener('click',rollDice);
+  ui.buyBtn?.addEventListener('click',buyProperty);
+  ui.endBtn?.addEventListener('click',finishTurn);
+  ui.upgradeBtn?.addEventListener('click',upgradeProperty);
+
+  ui.egyptBtn?.addEventListener('click',()=>switchMap('egypt'));
+  ui.worldBtn?.addEventListener('click',()=>switchMap('world'));
+
+  ui.zoomIn?.addEventListener('click',()=>{
+    if (camera) camera.position.multiplyScalar(0.88);
+  });
+
+  ui.zoomOut?.addEventListener('click',()=>{
+    if (camera) camera.position.multiplyScalar(1.12);
+  });
+
+  ui.rotateBtn?.addEventListener('click',()=>{
+    cameraAutoRotate = !cameraAutoRotate;
+    notify(cameraAutoRotate?'تم تشغيل تدوير الكاميرا':'تم إيقاف تدوير الكاميرا');
+  });
+
+  ui.helpBtn?.addEventListener('click',()=>{
+    ui.modal?.classList.remove('hidden');
+  });
+
+  ui.closeModal?.addEventListener('click',()=>{
+    ui.modal?.classList.add('hidden');
+  });
+
+  ui.modal?.addEventListener('click',e=>{
+    if (e.target===ui.modal) ui.modal.classList.add('hidden');
+  });
+
+  window.addEventListener('resize',()=>{
+    if (!renderer || !camera || !ui.scene) return;
+
+    const w = ui.scene.clientWidth;
+    const h = Math.max(1,ui.scene.clientHeight);
+
+    camera.aspect = w/h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w,h);
+  });
+}
+
+function startGame() {
+  resetPlayers();
+  bindEvents();
+  init3D();
+  refreshUI();
+
+  log('بدأت اللعبة: أنت وثلاثة منافسين.');
+}
+
+try {
+  startGame();
+} catch(error) {
+  console.error('Bank Al Hazz startup error:',error);
+  notify('تعذر تشغيل اللعبة: '+(error.message||'خطأ غير معروف'));
+  setCard('حدث خطأ في تشغيل اللعبة',error.message||'راجع اتصال الإنترنت ثم أعد فتح التطبيق.');
+}
+
+                        
