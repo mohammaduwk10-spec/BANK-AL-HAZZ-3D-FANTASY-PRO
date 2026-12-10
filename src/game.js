@@ -508,7 +508,45 @@ function createPlayers3D() {
     tokenMeshes.push(token);
     positionToken(i,false);
   });
-     }
+    }
+  
+function positionToken(index,animateMove=false) {
+  const token = tokenMeshes[index];
+  const player = players[index];
+
+  if (!token || !player || !properties.length) return;
+
+  const tile = tilePosition(player.position);
+
+  const offsets = [
+    [-0.34,0.34],
+    [0.34,0.34],
+    [-0.34,-0.34],
+    [0.34,-0.34]
+  ];
+
+  const offset = offsets[index] || [0,0];
+
+  const target = new THREE.Vector3(
+    tile.x + offset[0],
+    0.08,
+    tile.z + offset[1]
+  );
+
+  token.rotation.y = tile.rotation;
+
+  if (animateMove && clock) {
+    token.userData.from = token.position.clone();
+    token.userData.to = target;
+    token.userData.moveStart = clock.getElapsedTime();
+    token.userData.moving = true;
+  } else {
+    token.position.copy(target);
+    token.userData.moving = false;
+    token.userData.from = target.clone();
+    token.userData.to = target.clone();
+  }
+}
 
 function resetPlayers() {
   players = playerNames.map((name,i)=>({
@@ -585,7 +623,8 @@ function buyProperty() {
   const player = players[currentPlayer];
   const p = properties[player.position];
 
-  if (!player.isHuman || !hasRolled || !p || p.type!=='property' || p.owner!==null) return;
+  if (!player.isHuman || !hasRolled || !p ||
+      !['property','utility'].includes(p.type) || p.owner!==null) return;
 
   if (player.money < p.price) {
     notify('رصيدك لا يكفي للشراء');
@@ -801,7 +840,7 @@ function refreshUI() {
   if (ui.buyBtn) {
     ui.buyBtn.disabled =
       gameOver || !hasRolled || currentPlayer!==0 ||
-      !p || p.type!=='property' || p.owner!==null ||
+      !p || !['property','utility'].includes(p.type) || p.owner!==null ||
       human.money<p.price;
   }
 
@@ -1034,6 +1073,5 @@ try {
   console.error('Bank Al Hazz startup error:',error);
   notify('تعذر تشغيل اللعبة: '+(error.message||'خطأ غير معروف'));
   setCard('حدث خطأ في تشغيل اللعبة',error.message||'راجع اتصال الإنترنت ثم أعد فتح التطبيق.');
-}
-
-                        
+      }
+         
