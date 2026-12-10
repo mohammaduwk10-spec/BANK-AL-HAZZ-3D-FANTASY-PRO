@@ -1,0 +1,43 @@
+
+name: Extract Bank Al Hazz Game ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Extract project files
+        run: |
+          set -e
+          ZIP_FILE="BANK-AL-HAZZ-3D-FANTASY-PRO-REBUILD.zip"
+          test -f "$ZIP_FILE"
+          rm -rf /tmp/bank-al-hazz-extract
+          mkdir -p /tmp/bank-al-hazz-extract
+          unzip -q "$ZIP_FILE" -d /tmp/bank-al-hazz-extract
+          SOURCE_DIR="/tmp/bank-al-hazz-extract/BANK-AL-HAZZ-3D-FANTASY-PRO-REBUILD"
+          test -d "$SOURCE_DIR"
+          cp -R "$SOURCE_DIR"/. .
+          git status --short
+
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html style.css src assets package.json capacitor.config.json README.md .nojekyll .github/workflows/build-apk.yml
+          if git diff --cached --quiet; then
+            echo "No extracted changes to commit."
+          else
+            git commit -m "Extract rebuilt Bank Al Hazz game project"
+            git push origin main
+          fi
+          
