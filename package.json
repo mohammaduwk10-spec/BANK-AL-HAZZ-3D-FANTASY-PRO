@@ -1,11 +1,10 @@
-
 {
   "name": "bank-al-hazz-3d-fantasy-pro",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Bank Al Hazz 3D Fantasy Android Game",
+  "description": "Arabic 3D board game for Android based on approved visual references",
   "scripts": {
-    "build": "mkdir -p www && cp index.html style.css www/ && cp -r src www/src"
+    "build": "rm -rf www && mkdir -p www && cp index.html style.css www/ && cp -r src assets www/"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

@@ -1,107 +1,83 @@
-
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#101a2b">
-<title>بنك الحظ 3D Fantasy Pro</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07172c">
+<title>بنك الحظ 3D FANTASY PRO</title>
 <link rel="stylesheet" href="./style.css">
-
 <script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-  }
-}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
 </head>
-
 <body>
-<div id="app">
-
-<header>
-  <div>
-    <b>BANK AL HAZZ</b>
-    <small>3D FANTASY PRO</small>
+<div id="menuScreen" class="screen menu-screen">
+  <div class="menu-art"></div>
+  <div class="menu-top">
+    <button id="settingsBtn" class="round-btn" aria-label="الإعدادات">⚙</button>
+    <div class="turn-pill">🏆 دورك الآن</div>
+    <div class="money-pill">🪙 <b id="menuCash">15,000 ج</b> <span>＋</span></div>
   </div>
-  <div id="turnLabel">دورك الآن</div>
-  <button id="helpBtn">؟</button>
-</header>
-
-<main>
-  <section id="sceneWrap">
-    <div id="scene"></div>
-    <div id="toast" aria-live="polite"></div>
-
-    <div id="sceneControls">
-      <button id="zoomIn">＋</button>
-      <button id="zoomOut">－</button>
-      <button id="rotateBtn">تدوير الكاميرا</button>
-    </div>
-  </section>
-
-  <aside id="panel">
-    <div class="players" id="players"></div>
-
-    <div class="status">
-      <div>
-        <span>رصيدك</span>
-        <strong id="cash">15,000 ج</strong>
-      </div>
-      <div>
-        <span>الخريطة</span>
-        <strong id="mapName">مصر</strong>
-      </div>
-    </div>
-
-    <div class="diceArea">
-      <div id="dice">⚄</div>
-      <button id="rollBtn">ارمِ النرد</button>
-    </div>
-
-    <div id="actionCard">
-      <h3>مرحبًا بك في بنك الحظ</h3>
-      <p>ارمِ النرد لبدء اللعب. اشترِ العقارات واجمع الإيجارات وتجنب الإفلاس!</p>
-    </div>
-
-    <div class="actions">
-      <button id="buyBtn" disabled>شراء العقار</button>
-      <button id="endBtn" disabled>إنهاء الدور</button>
-    </div>
-
-    <div class="logTitle">سجل الأحداث</div>
-    <div id="log"></div>
-  </aside>
-</main>
-
-<footer>
-  <button id="egyptBtn" class="selected">خريطة مصر</button>
-  <button id="worldBtn">خريطة العالم</button>
-  <span>4 لاعبين · لاعب واحد ضد 3 منافسين</span>
-</footer>
-
+  <div class="brand">
+    <div class="crown">👑</div>
+    <h1>بنك الحظ</h1><strong>3D FANTASY PRO</strong>
+  </div>
+  <div class="hero-players">
+    <div class="hero-person blue-person"><span>👦🏻</span></div>
+    <div class="hero-person red-person"><span>🧑🏻‍🦱</span></div>
+    <div class="hero-person pink-person"><span>👩🏻</span></div>
+    <div class="hero-person purple-person"><span>👦🏽</span></div>
+  </div>
+  <button id="startBtn" class="start-btn"><span>🎲</span> ابدأ اللعبة <b>▶</b></button>
+  <div class="menu-grid">
+    <button id="mapSelectBtn">🗺️ <span>اختر الخريطة<small>مصر – العالم</small></span></button>
+    <button id="statsBtn">📊 <span>الإحصائيات<small>نتائج وأرقام</small></span></button>
+    <button id="upgradeMenuBtn">🏘️ <span>التطوير<small>طور عقارك</small></span></button>
+    <button id="exitBtn">🚪 <span>خروج<small>من اللعبة</small></span></button>
+  </div>
+  <div id="menuNotice" class="menu-notice">اختر خريطتك وابدأ المنافسة!</div>
 </div>
 
-<div id="modal" class="hidden">
-  <div class="modalBox">
-    <button id="closeModal">✕</button>
-    <h2>طريقة اللعب</h2>
-    <p>
-      أنت اللاعب الأزرق وتواجه ثلاثة منافسين يتحكم بهم الكمبيوتر.
-      ارمِ النرد، وتحرك على اللوحة، واشترِ العقارات إذا كانت متاحة،
-      واجمع الإيجار عند زيارة المنافسين لعقاراتك.
-      اللاعب الذي يفلس يخرج من المنافسة، وآخر لاعب يملك المال يفوز.
-    </p>
-    <p>
-      هذه نسخة أولية قابلة للعب. تحتاج اتصالًا بالإنترنت لتحميل مكتبة العرض ثلاثي الأبعاد.
-    </p>
-  </div>
+<div id="gameScreen" class="screen game-screen hidden">
+  <header class="game-header">
+    <div class="game-brand">👑 بنك الحظ <small>3D FANTASY PRO</small></div>
+    <div id="turnLabel" class="turn-label">دورك الآن</div>
+    <div class="header-actions">
+      <button id="soundBtn">🔊</button><button id="musicBtn">♫</button><button id="gameSettingsBtn">⚙</button>
+      <button id="fullscreenBtn">⛶</button>
+    </div>
+  </header>
+  <main class="game-layout">
+    <aside class="players-panel">
+      <div id="players"></div>
+      <div class="bank-card"><span>رصيد البنك</span><b id="bankCash">100,000 ج</b></div>
+    </aside>
+    <section class="board-wrap">
+      <div id="scene"></div>
+      <div class="scene-topline"><span id="mapName">خريطة مصر</span><span id="phaseLabel">ارمِ النرد لبدء دورك</span></div>
+      <div id="toast" role="status"></div>
+      <div class="camera-controls"><button id="zoomIn">＋</button><button id="zoomOut">－</button><button id="rotateBtn">⟳</button></div>
+      <div class="board-brand"><span>🎲</span><b>بنك الحظ</b><small>3D FANTASY PRO</small></div>
+    </section>
+    <aside class="action-panel">
+      <div class="dice-card"><div id="dice" class="dice">⚄</div><button id="rollBtn" class="primary-btn">🎲 رمي النرد</button></div>
+      <div id="actionCard" class="action-card"><h3>مرحبًا بك!</h3><p>ارمِ النرد وتحرك على اللوحة، واشترِ العقارات واجمع الإيجارات.</p></div>
+      <div class="action-buttons">
+        <button id="buyBtn" disabled>🏠 شراء العقار</button>
+        <button id="upgradeBtn" disabled>📈 التطوير</button>
+        <button id="rentBtn" disabled>🪙 دفع الإيجار</button>
+        <button id="propertiesBtn">📋 العقارات</button>
+        <button id="endBtn" disabled>إنهاء الدور ▶</button>
+      </div>
+      <div class="log-title">سجل الأحداث</div><div id="log"></div>
+    </aside>
+  </main>
+  <footer class="game-footer">
+    <button id="egyptBtn" class="selected">مصر 🇪🇬</button><button id="worldBtn">العالم 🌍</button>
+    <span>أنت + 3 منافسين بالكمبيوتر</span><button id="backMenuBtn">القائمة الرئيسية</button>
+  </footer>
 </div>
 
+<div id="modal" class="modal hidden"><div class="modal-card"><button id="closeModal" class="close-modal">✕</button><h2 id="modalTitle">التطوير</h2><div id="modalBody"></div></div></div>
 <script type="module" src="./src/game.js"></script>
-</body>
-      </html>
-      
+</body></html>
